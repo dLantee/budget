@@ -10,6 +10,12 @@ CASES = [
     ("TIM HORTONS #3351", "DineOut"),
     ("NETFLIX.COM", "Entertainment"),
     ("UDEMY COURSE PAYMENT", "Education"),
+    ("PTS TO:  94486735306", "Ignore"),
+    ("MONTHLY ACCOUNT FEE", "Ignore"),
+    ("ACCT BAL REBATE", "Ignore"),
+    ("B.C. HYDRO-PAP   BPY", "Utilities"),
+    ("TD MHA PPP       TFS", "Savings"),
+    ("TD MHA PPP       INV", "Savings"),
     ("E-TRANSFER ***F5P", "Misc"),
 ]
 

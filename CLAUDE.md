@@ -44,7 +44,10 @@ When you need to categorize records use the following categories:
 - DineOut: Spendings in restaurants, fastfood, UberEat, pubs (e.g. Tim Hortons, Square (SQ *) and Toast (TST-) POS merchants, cafes, breweries).
 - Education: Course fees, etc.. (e.g. Udemy, Coursera, tuition).
 - Entertainment: cinema tickets, concert tickets, netflix, spotify, rent movie, streaming (e.g. Disney+, Crunchyroll, Cineplex, Prime Video).
-- Misc: If the category cannot be determined and for the rest. Includes non-spend transactions with no home in the categories above — interac e-transfers, internal TFSA/investment transfers, credit card bill payments, payroll deposits, bank fees.
+- Utilities: recurring home utility bills (e.g. "B.C. HYDRO-PAP").
+- Savings: transfers into savings/investment accounts (e.g. "TFS", "TD MHA PPP").
+- Ignore: irrelevant transactions that shouldn't count toward spending analysis — bank-internal noise like account transfers and fee rebates (e.g. "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE").
+- Misc: If the category cannot be determined and for the rest. Includes non-spend transactions with no home in the categories above — interac e-transfers, credit card bill payments, payroll deposits.
 
 `src/categorizer.py` implements this as a best-effort keyword match against the transaction description — not authoritative, review before relying on it for reporting.
 
