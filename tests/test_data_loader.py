@@ -16,15 +16,15 @@ MDY_DATE_CSV = (
 
 
 def test_load_td_transactions(tmp_path):
-    (tmp_path / "2026.01 all inclusive banking plant.csv").write_text(ISO_DATE_CSV)
-    (tmp_path / "2026.01 cash back account.csv").write_text(MDY_DATE_CSV)
+    (tmp_path / "2026.01_debit.csv").write_text(ISO_DATE_CSV)
+    (tmp_path / "2026.01_credit.csv").write_text(MDY_DATE_CSV)
 
     df = load_td_transactions(tmp_path)
 
     assert len(df) == 4
-    assert set(df["account"]) == {"all inclusive banking plant", "cash back account"}
+    assert set(df["account"]) == {"debit", "credit"}
 
-    iso_rows = df[df["account"] == "all inclusive banking plant"].sort_values("date")
+    iso_rows = df[df["account"] == "debit"].sort_values("date")
     assert list(iso_rows["date"]) == [pd.Timestamp("2026-01-02"), pd.Timestamp("2026-01-05")]
     assert iso_rows.iloc[0]["debit"] == Decimal("67.19")
     assert iso_rows.iloc[0]["credit"] is None
@@ -33,7 +33,7 @@ def test_load_td_transactions(tmp_path):
     assert iso_rows.iloc[0]["category"] == "Misc"  # APPLE.COM/BILL doesn't match any keyword
     assert iso_rows.iloc[1]["category"] == "Misc"  # E-TRANSFER is a transfer, not spend
 
-    mdy_rows = df[df["account"] == "cash back account"].sort_values("date")
+    mdy_rows = df[df["account"] == "credit"].sort_values("date")
     assert list(mdy_rows["date"]) == [pd.Timestamp("2026-01-31"), pd.Timestamp("2026-02-01")]
     assert mdy_rows.iloc[0]["credit"] == Decimal("27.64")
     assert mdy_rows.iloc[0]["net_amount"] == Decimal("27.64")

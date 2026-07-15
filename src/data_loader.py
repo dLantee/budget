@@ -8,7 +8,7 @@ import pandas as pd
 
 from categorizer import categorize
 
-_FILENAME_RE = re.compile(r"^\d{4}\.\d{2} (?P<account>.+)\.csv$")
+_FILENAME_RE = re.compile(r"^\d{4}\.\d{2}_(?P<account>.+)\.csv$")
 _COLUMNS = ["date_raw", "description", "debit", "credit", "balance"]
 
 
@@ -40,7 +40,7 @@ def _load_one_file(path: Path) -> pd.DataFrame:
     match = _FILENAME_RE.match(path.name)
     if not match:
         raise ValueError(
-            f"Filename does not match expected 'YYYY.MM <account name>.csv' pattern: {path.name!r}"
+            f"Filename does not match expected 'YYYY.MM_<account name>.csv' pattern: {path.name!r}"
         )
     account = match.group("account")
 
@@ -71,7 +71,7 @@ def _load_one_file(path: Path) -> pd.DataFrame:
 def load_td_transactions(data_folder: str | Path) -> pd.DataFrame:
     """Load and combine all TD account CSV exports in a folder into one DataFrame.
 
-    Each source file is a monthly, headerless TD export named "YYYY.MM <account name>.csv"
+    Each source file is a monthly, headerless TD export named "YYYY.MM_<account name>.csv"
     with columns (date, description, debit, credit, balance). Debit reduces the running
     balance and credit increases it; net_amount = credit - debit (Decimal, cents-rounded).
     Dates are parsed to pandas Timestamps (ISO 8601 or MM/DD/YYYY source format, detected
