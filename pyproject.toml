@@ -1,0 +1,19 @@
+[project]
+name = "budget"
+version = "0.1.0"
+description = "Personal finance and portfolio management app"
+requires-python = ">=3.11"
+dependencies = [
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "seaborn",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

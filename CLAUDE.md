@@ -1,0 +1,40 @@
+# CLAUDE.md - finance/budget analysis
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+# Project Overview
+This project is a Personal Finance and Portfolio Management application built using Python,
+Streamlit, and SQLite. It tracks income, expenses, investments,
+and provides automated financial forecasting.
+
+# Technology Stack
+- **Languages:** Python 3.11+, TypeScript
+- **Database:** SQLite
+- **Core Libraries:** 
+  - `pandas`, `numpy` (for data manipulation)
+  - `yfinance` (for market data)
+  - `scipy`, `scikit-learn` (for forecasting and risk analysis)
+  - `pydantic` (for data validation and schema safety)
+- **UI Framework:** Streamlit
+- **Package Manager:** `uv`
+
+# Financial & Domain Constraints
+1. **Money Math:** ALWAYS use `Decimal` or rigorous roundings (e.g., `.round(2)`) for any currency operations. Never use raw floating-point numbers for financial displays to avoid precision errors.
+2. **Date Standards:** ALWAYS use ISO 8601 (`YYYY-MM-DD`) formatting for dates.
+3. **Compliance & Disclaimers:** Every financial report, forecast, or dashboard output MUST include the following disclaimer: 
+   *"Educational purposes only. This is not investment or financial advice. Consult with a licensed professional."*
+4. **Terminology:** Use explicit finance domain terms (e.g., `cost_basis`, `realized_gains`, `credit_utilization`, `outflow`, `FIRE_number`).
+
+# Coding Style Preferences
+- **Error Handling:** Gracefully handle missing market data (e.g., when `yfinance` has a timeout) with clear UI warnings.
+- **Documentation:** Every function that performs calculations requires a docstring stating the formula and assumptions.
+- **Modularity:** Separate business logic (calculators, parsers) from the presentation layer (Streamlit views).
+
+# Development Workflow
+1. **Test First:** Write tests for money math using known, worked examples before building any UI or modifying calculations.
+2. **Run Tests:** Always execute tests using the command `uv run pytest` before finalizing a feature.
+3. **Data Integrity:** Never overwrite or mutate raw data sources (like uploaded CSVs).
+
+# Things to AVOID
+- NEVER commit raw API keys, Plaid credentials, or database secrets to version control.
+- DO NOT invent financial logic; ask the user for specific formulas (e.g., for ROI or tax calculations) if the spec is silent.
