@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from categorizer import categorize
+
 _FILENAME_RE = re.compile(r"^\d{4}\.\d{2} (?P<account>.+)\.csv$")
 _COLUMNS = ["date_raw", "description", "debit", "credit", "balance"]
 
@@ -56,9 +58,13 @@ def _load_one_file(path: Path) -> pd.DataFrame:
 
     df["account"] = account
     df["source_file"] = path.name
+    df["category"] = df["description"].apply(categorize)
 
     return df[
-        ["date", "account", "description", "debit", "credit", "net_amount", "balance", "source_file"]
+        [
+            "date", "account", "description", "category",
+            "debit", "credit", "net_amount", "balance", "source_file",
+        ]
     ]
 
 
@@ -69,7 +75,9 @@ def load_td_transactions(data_folder: str | Path) -> pd.DataFrame:
     with columns (date, description, debit, credit, balance). Debit reduces the running
     balance and credit increases it; net_amount = credit - debit (Decimal, cents-rounded).
     Dates are parsed to pandas Timestamps (ISO 8601 or MM/DD/YYYY source format, detected
-    per file); format as ISO 8601 strings at display/export time.
+    per file); format as ISO 8601 strings at display/export time. category is a best-effort
+    keyword-based guess (see categorizer.categorize) using the categories defined in
+    CLAUDE.md — not authoritative, review before relying on it for reporting.
 
     Raises FileNotFoundError if the folder has no CSV files, and ValueError if a file's
     name or date column doesn't match the expected TD export format.

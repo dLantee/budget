@@ -35,6 +35,19 @@ and provides automated financial forecasting.
 2. **Run Tests:** Always execute tests using the command `uv run pytest` before finalizing a feature.
 3. **Data Integrity:** Never overwrite or mutate raw data sources (like uploaded CSVs).
 
+# How to categorize budget items
+When you need to categorize records use the following categories:
+- Grocery: Grocery shop buying, Costco (e.g. Save-On-Foods, Safeway, T&T Supermarket, No Frills, Fresh St. Market, 7-Eleven).
+- Travel: All travel related cost like airbnb, flight tickets, hotels, motels (e.g. Air Canada, Booking.com, BC Ferries, airport duty-free).
+- Transportation: bus tickets, skytrain tickets, gas station, parking fees (e.g. Shell, Chevron, Petro-Canada, Esso, Centex, Impark, Parkmobile, Compass card, ICBC).
+- Shopping: Buying clothes, camping gears, new chair, new monitor, etc.. (e.g. Amazon, Canadian Tire, London Drugs, Shoppers Drug Mart, hardware stores).
+- DineOut: Spendings in restaurants, fastfood, UberEat, pubs (e.g. Tim Hortons, Square (SQ *) and Toast (TST-) POS merchants, cafes, breweries).
+- Education: Course fees, etc.. (e.g. Udemy, Coursera, tuition).
+- Entertainment: cinema tickets, concert tickets, netflix, spotify, rent movie, streaming (e.g. Disney+, Crunchyroll, Cineplex, Prime Video).
+- Misc: If the category cannot be determined and for the rest. Includes non-spend transactions with no home in the categories above — interac e-transfers, internal TFSA/investment transfers, credit card bill payments, payroll deposits, bank fees.
+
+`src/categorizer.py` implements this as a best-effort keyword match against the transaction description — not authoritative, review before relying on it for reporting.
+
 # Things to AVOID
 - NEVER commit raw API keys, Plaid credentials, or database secrets to version control.
 - DO NOT invent financial logic; ask the user for specific formulas (e.g., for ROI or tax calculations) if the spec is silent.

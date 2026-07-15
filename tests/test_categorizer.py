@@ -1,0 +1,19 @@
+import pytest
+
+from categorizer import categorize
+
+CASES = [
+    ("COSTCO WHOLESAL", "Grocery"),
+    ("AIR CANADA  0142325808131", "Travel"),
+    ("SHELL C12389", "Transportation"),
+    ("AMAZON* BS5DA2D10", "Shopping"),
+    ("TIM HORTONS #3351", "DineOut"),
+    ("NETFLIX.COM", "Entertainment"),
+    ("UDEMY COURSE PAYMENT", "Education"),
+    ("E-TRANSFER ***F5P", "Misc"),
+]
+
+
+@pytest.mark.parametrize("description,expected", CASES)
+def test_categorize(description, expected):
+    assert categorize(description) == expected
