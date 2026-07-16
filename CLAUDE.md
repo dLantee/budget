@@ -49,7 +49,7 @@ When you need to categorize records use the following categories:
 - Ignore: irrelevant transactions that shouldn't count toward spending analysis — bank-internal noise like account transfers and fee rebates (e.g. "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE").
 - Misc: If the category cannot be determined and for the rest. Includes non-spend transactions with no home in the categories above — interac e-transfers, credit card bill payments, payroll deposits.
 
-`src/categorizer.py` implements this as a best-effort keyword match against the transaction description — not authoritative, review before relying on it for reporting.
+`src/budget/categorization/categorizer.py` implements this as a best-effort keyword match against the transaction description — not authoritative, review before relying on it for reporting.
 
 # How to edit CHANGELOG
 - Keep descriptions short and descriptive. Don't need to explain everything in details, only if it is necessary.
