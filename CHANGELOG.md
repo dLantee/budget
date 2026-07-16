@@ -13,7 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Blank `notes` column for manual annotations.
 - Per-file export to `edited/` (`src/exporter.py`), preserving original filenames.
 - `combine_edited_transactions()` to merge per-month `edited/` files into one.
-- Per-month pie charts of spending by category in `budget.ipynb`.
+- Per-month pie charts of spending by category in `annual_budget.ipynb`.
+- Average-monthly-spend-by-category bar chart, with a current-month marker.
+- Per-category budget caps with over/near-limit marking.
 - `pyproject.toml` / `uv.lock` project setup with `pytest`.
 
 ### Changed
@@ -21,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Ignore`-category rows are excluded from exported files.
 - Pie chart category colors are now fixed (not rank-based) and show dollar amounts
   instead of percentages.
+- Inter-account transfers (e-transfers, credit card payments) now categorize as
+  `Ignore` instead of `Misc`.
+- Renamed `budget.ipynb` to `annual_budget.ipynb`.
 
 ### Fixed
 - Filename parsing updated for the `YYYY.MM_<account>.csv` naming convention.
