@@ -8,25 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- TD account CSV loader (`src/data_loader.py`) that reads all raw monthly exports
-  from a folder into a single DataFrame, with `Decimal`-safe money columns and
-  per-file date-format detection.
-- Best-effort spend categorization (`src/categorizer.py`) with a keyword-matched
-  `category` column, using the categories defined in `CLAUDE.md` (Grocery, Travel,
-  Transportation, Shopping, DineOut, Education, Entertainment, Utilities, Savings,
-  Ignore, Misc).
-- Blank `notes` column for manual annotations alongside `category`.
-- Export step (`src/exporter.py`) that writes one reviewable CSV per raw source file
-  into an `edited/` folder, preserving the original filename.
-- `pyproject.toml` / `uv.lock` project setup with `pytest` as the test runner.
+- TD account CSV loader (`src/data_loader.py`).
+- Best-effort spend categorization (`src/categorizer.py`) with a `category` column.
+- Blank `notes` column for manual annotations.
+- Per-file export to `edited/` (`src/exporter.py`), preserving original filenames.
+- `pyproject.toml` / `uv.lock` project setup with `pytest`.
 
 ### Changed
-- Export now skips any file that already exists in the output folder, so manual
-  category corrections and notes are never overwritten by a re-run — delete a file
-  to force it to be regenerated.
-- Rows categorized `Ignore` (bank-internal noise: transfers, fees, rebates) are
-  excluded from exported files.
+- Export skips files that already exist, so manual edits aren't overwritten.
+- `Ignore`-category rows are excluded from exported files.
 
 ### Fixed
-- Filename parsing updated to match the raw export naming convention
-  (`YYYY.MM_<account>.csv`).
+- Filename parsing updated for the `YYYY.MM_<account>.csv` naming convention.

@@ -51,6 +51,9 @@ When you need to categorize records use the following categories:
 
 `src/categorizer.py` implements this as a best-effort keyword match against the transaction description — not authoritative, review before relying on it for reporting.
 
+# How to edit CHANGELOG
+- Keep descriptions short and descriptive. Don't need to explain everything in details, only if it is necessary.
+
 # Things to AVOID
 - NEVER commit raw API keys, Plaid credentials, or database secrets to version control.
 - DO NOT invent financial logic; ask the user for specific formulas (e.g., for ROI or tax calculations) if the spec is silent.
