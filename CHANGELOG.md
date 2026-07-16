@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Streamlit dashboard (`src/app.py`) with Details, Annual, and Review & Edit tabs.
+- Income and net-savings figures (income = credits minus `Ignore`).
+- Reversal cleaning: drops in-full debit/credit pairs (same description + amount).
+- Category × month pivot table and a category-over-year chart.
+- CSV export/download of the current dataset from the app.
+
+### Changed
+- Restructured `src/` into a layered `budget` package (io/categorization/analysis/viz).
+- Renamed functions to be generic (`load_transactions`, `export_transactions`, …).
+- Incoming e-transfers are no longer `Ignore` (they can be income received).
+- Renamed the raw data folder `_raw` → `raw`.
+
+### Removed
+- `annual_budget.ipynb` (logic migrated into the package).
+
 ## [0.1.0] - 2024-07-15
 
 ### Added
