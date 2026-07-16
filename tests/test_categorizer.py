@@ -16,7 +16,10 @@ CASES = [
     ("B.C. HYDRO-PAP   BPY", "Utilities"),
     ("TD MHA PPP       TFS", "Savings"),
     ("TD MHA PPP       INV", "Savings"),
-    ("E-TRANSFER ***F5P", "Misc"),
+    ("E-TRANSFER ***F5P", "Ignore"),
+    ("SEND E-TFR ***4QF", "Ignore"),
+    ("LI520 TFR-TO C/C", "Ignore"),
+    ("PAYPAL *SUPPSOURCE", "Misc"),
 ]
 
 

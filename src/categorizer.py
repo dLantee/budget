@@ -60,7 +60,7 @@ _CATEGORY_KEYWORDS: dict[str, list[str]] = {
     ],
     "Ignore": [
         "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE", "PREAUTHORIZED PAYMENT",
-        "PAYMENT - THANK YOU",
+        "PAYMENT - THANK YOU", "E-TRANSFER", "E-TFR", "TFR-TO", "TFR-FR",
     ],
 }
 
@@ -71,11 +71,12 @@ def categorize(description: str) -> str:
     Best-effort only: checks each category's keyword list (see _CATEGORY_KEYWORDS)
     against the uppercased description, in a fixed priority order, and returns the
     first match. Returns "Misc" when nothing matches — this includes non-spend rows
-    like interac e-transfers and credit card bill payments, which have no home in
-    the categories defined in CLAUDE.md, so Misc is the correct (not a
-    fallback-of-failure) result for them. Internal transfers to savings/investment
-    accounts, bank fees/rebates, and utility bills instead land in the dedicated
-    Savings/Ignore/Utilities categories.
+    like credit card bill payments, which have no home in the categories defined in
+    CLAUDE.md, so Misc is the correct (not a fallback-of-failure) result for them.
+    Interac e-transfers and inter-account transfers (including paying off a credit
+    card) land in Ignore; internal transfers to savings/investment accounts, bank
+    fees/rebates, and utility bills land in the dedicated Savings/Ignore/Utilities
+    categories.
     """
     upper = description.upper()
     for category, keywords in _CATEGORY_KEYWORDS.items():

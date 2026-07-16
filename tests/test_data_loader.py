@@ -32,7 +32,7 @@ def test_load_td_transactions(tmp_path):
     assert iso_rows.iloc[0]["net_amount"] == Decimal("-67.19")
     assert iso_rows.iloc[0]["balance"] == Decimal("42693.52")
     assert iso_rows.iloc[0]["category"] == "Misc"  # APPLE.COM/BILL doesn't match any keyword
-    assert iso_rows.iloc[1]["category"] == "Misc"  # E-TRANSFER is a transfer, not spend
+    assert iso_rows.iloc[1]["category"] == "Ignore"  # E-TRANSFER is an account transfer
 
     mdy_rows = df[df["account"] == "credit"].sort_values("date")
     assert list(mdy_rows["date"]) == [pd.Timestamp("2026-01-31"), pd.Timestamp("2026-02-01")]
