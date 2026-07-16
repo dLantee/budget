@@ -7,6 +7,18 @@ This project is a Personal Finance and Portfolio Management application built us
 Streamlit, and SQLite. It tracks income, expenses, investments,
 and provides automated financial forecasting.
 
+# User workflow
+1. **Download** your bank account CSV files (e.g., from TD, RBC, etc.) and place them in the `raw/` folder.
+2. **Review Data**
+   - Go to the "Review & Edit" tab
+   - Apply filter to see the data you want to review (e.g., by month, category, or account).
+   - Edit transaction categories that failed categorization, add notes, and export the modified dataset.
+   - You may update Settings (categories, colors, caps, keywords, and data folders) in the Settings tab.
+   - Remove records that are irrelevant to your spending analysis (e.g., account transfers, fee rebates).
+3. **Save Edited Data**
+   - Update CSV files in the `edited/` folder and use the "Rebuild from raw" action in the Settings tab to refresh the dataset.
+4. **Reload the Streamlit dashboard** to view updated financial data, visualizations, and reports.
+
 # Technology Stack
 - **Languages:** Python 3.11+, TypeScript
 - **Database:** SQLite
