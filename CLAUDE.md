@@ -27,8 +27,9 @@ and provides automated financial forecasting.
 
 # Coding Style Preferences
 - **Error Handling:** Gracefully handle missing market data (e.g., when `yfinance` has a timeout) with clear UI warnings.
-- **Documentation:** Every function that performs calculations requires a docstring stating the formula and assumptions.
+- **Documentation:** Every function that performs calculations requires a docstring stating the formula and assumptions. Use Google-style docstrings for all functions and classes, but keep them concise. Use google style docstrings for all functions and classes, but keep them concise.
 - **Modularity:** Separate business logic (calculators, parsers) from the presentation layer (Streamlit views).
+- **Comments:** Keep comments short, relevant, and avoid redundant explanations. Use docstrings for detailed explanations.
 
 # Development Workflow
 1. **Test First:** Write tests for money math using known, worked examples before building any UI or modifying calculations.
