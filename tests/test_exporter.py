@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pandas as pd
 
-from exporter import export_categorized_transactions
+from exporter import combine_edited_transactions, export_categorized_transactions
 
 
 def _make_df():
@@ -80,3 +80,53 @@ def test_export_skips_existing_files(tmp_path):
     assert written_names == {"2026.02_debit.csv"}
     assert "hand-edited" in existing_path.read_text()
     assert "my note" in existing_path.read_text()
+
+
+def _write_edited_csv(folder, name, rows_csv_body):
+    folder.mkdir(parents=True, exist_ok=True)
+    header = "date,account,description,category,notes,debit,credit,net_amount,balance,source_file\n"
+    (folder / name).write_text(header + rows_csv_body)
+
+
+def test_combine_edited_transactions(tmp_path):
+    edited_folder = tmp_path / "edited"
+    _write_edited_csv(
+        edited_folder,
+        "2026.01_credit.csv",
+        "2026-01-02,credit,COSTCO WHOLESAL,Grocery,bought too much snacks,67.19,,-67.19,42693.52,2026.01_credit.csv\n",
+    )
+    _write_edited_csv(
+        edited_folder,
+        "2026.02_debit.csv",
+        "2026-02-01,debit,APPLE.COM/BILL,Misc,,10.00,,-10.00,100.00,2026.02_debit.csv\n",
+    )
+
+    combined = combine_edited_transactions(edited_folder)
+
+    assert len(combined) == 2
+    assert pd.api.types.is_datetime64_any_dtype(combined["date"])
+    assert combined.loc[combined["notes"] != "", "notes"].iloc[0] == "bought too much snacks"
+    assert combined.iloc[0]["debit"] == Decimal("67.19") or combined.iloc[1]["debit"] == Decimal("67.19")
+    assert (edited_folder / "all_transactions.csv").exists()
+
+
+def test_combine_edited_transactions_does_not_duplicate_on_rerun(tmp_path):
+    edited_folder = tmp_path / "edited"
+    _write_edited_csv(
+        edited_folder,
+        "2026.01_credit.csv",
+        "2026-01-02,credit,COSTCO WHOLESAL,Grocery,,67.19,,-67.19,42693.52,2026.01_credit.csv\n",
+    )
+
+    combine_edited_transactions(edited_folder)
+    combined_again = combine_edited_transactions(edited_folder)
+
+    assert len(combined_again) == 1
+
+
+def test_combine_edited_transactions_empty_folder_raises(tmp_path):
+    try:
+        combine_edited_transactions(tmp_path)
+        assert False, "expected FileNotFoundError"
+    except FileNotFoundError:
+        pass

@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from data_loader import _to_decimal
+
 
 def export_categorized_transactions(df: pd.DataFrame, output_folder: str | Path) -> list[Path]:
     """Write categorized transactions to per-source-file CSVs for manual review.
@@ -37,3 +39,39 @@ def export_categorized_transactions(df: pd.DataFrame, output_folder: str | Path)
         written_paths.append(output_path)
 
     return written_paths
+
+
+def combine_edited_transactions(
+    edited_folder: str | Path,
+    combined_filename: str = "all_transactions.csv",
+) -> pd.DataFrame:
+    """Read all per-month files in edited_folder and combine them into one DataFrame.
+
+    Lets the user review/annotate each month's file separately (via
+    export_categorized_transactions, which never overwrites an existing file) while
+    still getting one unified view for analysis. Excludes combined_filename itself
+    from the files it reads, so re-running this doesn't fold its own prior output
+    back in as a duplicate month. date is parsed to Timestamp and the money columns
+    to Decimal, matching load_td_transactions's dtypes. The combined file is always
+    fully rewritten on each call — unlike the per-month files, it isn't meant to be
+    hand-edited directly, so there's nothing to protect by skipping it.
+
+    Raises FileNotFoundError if edited_folder has no (other) CSV files yet.
+    """
+    folder = Path(edited_folder)
+    csv_paths = sorted(p for p in folder.glob("*.csv") if p.name != combined_filename)
+    if not csv_paths:
+        raise FileNotFoundError(f"No CSV files found in {folder}")
+
+    combined = pd.concat((pd.read_csv(p, dtype=str) for p in csv_paths), ignore_index=True)
+    combined["notes"] = combined["notes"].fillna("")
+    combined["date"] = pd.to_datetime(combined["date"], format="%Y-%m-%d")
+    for col in ("debit", "credit", "net_amount", "balance"):
+        combined[col] = combined[col].apply(_to_decimal)
+    combined = combined.sort_values(["account", "date"]).reset_index(drop=True)
+
+    out = combined.copy()
+    out["date"] = out["date"].dt.strftime("%Y-%m-%d")
+    out.to_csv(folder / combined_filename, index=False)
+
+    return combined
