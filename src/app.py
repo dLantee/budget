@@ -1,177 +1,125 @@
-"""Streamlit dashboard: review transactions and chart spending by category.
+"""Streamlit budget dashboard (presentation layer only).
 
-First-draft sketch -- presentation layer only, reuses the data_loader/categorizer/
-exporter business logic as-is. Run with: streamlit run src/app.py
+All data/analysis/figure logic lives in the ``budget`` package; this file just wires
+it to Streamlit widgets. Run with:  streamlit run src/app.py
 """
 
-from decimal import Decimal
-
-import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import streamlit as st
 
-from budget.config import CATEGORY_CAPS, CATEGORY_COLORS, DISCLAIMER, STATUS_COLORS, WARNING_THRESHOLD
-from budget.io.loader import load_transactions
-from budget.io.exporter import combine_transactions, export_transactions, save_transactions
+from budget.analysis import aggregations as agg
+from budget.analysis.pipeline import build_dataset
+from budget.config import CATEGORY_COLORS, DEFAULT_DATA_FOLDER, DISCLAIMER, EDITED_SUBDIR
+from budget.io.exporter import save_transactions
+from budget.viz import charts
 
 st.set_page_config(page_title="Budget Dashboard", layout="wide")
 
 
 @st.cache_data(show_spinner="Loading transactions...")
-def load_pipeline(raw_folder: str, edited_folder: str) -> pd.DataFrame:
-    """Run the same raw -> categorize -> export -> combine pipeline as the notebook."""
-    raw_data = load_transactions(raw_folder)
-    export_transactions(raw_data, edited_folder)
-    return combine_transactions(edited_folder)
+def load(data_folder: str) -> pd.DataFrame:
+    return build_dataset(data_folder)
 
 
-def spending_only(df: pd.DataFrame) -> pd.DataFrame:
-    """debit-only (money out), Ignore rows excluded -- see annual_budget.ipynb for why."""
-    out = df[df["debit"].notna() & (df["category"] != "Ignore")].copy()
-    out["month"] = out["date"].dt.to_period("M")
-    return out
+def money(value) -> str:
+    return f"${float(value):,.2f}"
 
 
-def monthly_pie_figure(spend: pd.DataFrame, month) -> plt.Figure:
-    fig, ax = plt.subplots(figsize=(5, 5))
-    month_totals = (
-        spend.loc[spend["month"] == month]
-        .groupby("category")["debit"]
-        .apply(lambda s: sum(s, Decimal("0")))
-    )
-    values = [float(v) for v in month_totals.values]
-    colors = [CATEGORY_COLORS[cat] for cat in month_totals.index]
-    ax.pie(
-        values, colors=colors,
-        autopct=lambda pct, vals=values: f"${(pct / 100 * sum(vals)):,.0f}" if pct >= 5 else "",
-        startangle=90, textprops={"color": "#0b0b0b"},
-    )
-    ax.set_title(str(month))
-    return fig
-
-
-def average_vs_current_figure(spend: pd.DataFrame, months: list) -> plt.Figure:
-    completed_months = months[:-1]
-    completed_spend = spend[spend["month"].isin(completed_months)]
-    category_totals = (
-        completed_spend.groupby("category")["debit"]
-        .apply(lambda s: sum(s, Decimal("0")))
-        .reindex(CATEGORY_COLORS.keys(), fill_value=Decimal("0"))
-    )
-    category_averages = (category_totals / len(completed_months)).sort_values(ascending=False)
-
-    current_month = months[-1]
-    current_totals = (
-        spend[spend["month"] == current_month]
-        .groupby("category")["debit"]
-        .apply(lambda s: sum(s, Decimal("0")))
-        .reindex(category_averages.index, fill_value=Decimal("0"))
-    )
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    bar_colors = [CATEGORY_COLORS[cat] for cat in category_averages.index]
-    bars = ax.barh(
-        category_averages.index, [float(v) for v in category_averages.values],
-        color=bar_colors, label="Average",
-    )
-    ax.invert_yaxis()
-    ax.set_xlabel("Average monthly spend ($)")
-    for bar, value in zip(bars, category_averages.values):
-        ax.text(bar.get_width(), bar.get_y() + bar.get_height() / 2, f" ${float(value):,.0f}", va="center")
-    ax.scatter(
-        [float(v) for v in current_totals.values], category_averages.index,
-        marker="D", color="#0b0b0b", s=60, zorder=3, label="Current month to date",
-    )
-    ax.set_title(f"Average Monthly Spending (excludes in-progress {current_month})")
-    ax.legend(loc="lower right")
-    return fig
-
-
-def cap_status_figure(spend: pd.DataFrame, current_month) -> plt.Figure:
-    capped_categories = list(CATEGORY_CAPS.keys())
-    current_totals = (
-        spend[spend["month"] == current_month]
-        .groupby("category")["debit"]
-        .apply(lambda s: sum(s, Decimal("0")))
-        .reindex(capped_categories, fill_value=Decimal("0"))
-    )
-    statuses = []
-    for cat in capped_categories:
-        cap, amount = CATEGORY_CAPS[cat], current_totals[cat]
-        if amount >= cap:
-            statuses.append("exceeded")
-        elif amount >= WARNING_THRESHOLD * cap:
-            statuses.append("warning")
-        else:
-            statuses.append("ok")
-
-    fig, ax = plt.subplots(figsize=(8, 6))
-    bar_colors = [STATUS_COLORS[s] for s in statuses]
-    bars = ax.barh(capped_categories, [float(current_totals[c]) for c in capped_categories], color=bar_colors)
-    ax.invert_yaxis()
-    ax.set_xlabel("Current month spend ($)")
-    for cat, status in zip(capped_categories, statuses):
-        amount, cap = current_totals[cat], CATEGORY_CAPS[cat]
-        detail = f"OVER by ${float(amount - cap):,.0f}" if status == "exceeded" else f"{float(amount / cap) * 100:.0f}% of cap"
-        ax.text(float(amount), capped_categories.index(cat), f" ${float(amount):,.0f} ({detail})", va="center")
-    ax.scatter(
-        [float(CATEGORY_CAPS[c]) for c in capped_categories], capped_categories,
-        marker="|", color="#0b0b0b", s=400, linewidths=2, zorder=3,
-    )
-    ax.set_title(f"Current Month Spending vs. Category Caps ({current_month})")
-    return fig
+def month_slice(df: pd.DataFrame, month) -> pd.DataFrame:
+    return df[df["date"].dt.to_period("M") == month]
 
 
 # --- Sidebar ---
 st.sidebar.header("Data source")
-data_folder = st.sidebar.text_input("Account data folder", "d:/Lib/docs/TD/accounts")
-raw_folder = f"{data_folder}/raw"
-edited_folder = f"{data_folder}/edited"
+data_folder = st.sidebar.text_input("Account data folder", DEFAULT_DATA_FOLDER)
 if st.sidebar.button("Reload data"):
     st.cache_data.clear()
 
-edited_data = load_pipeline(raw_folder, edited_folder)
-spend = spending_only(edited_data)
-months = sorted(spend["month"].unique())
+df = load(data_folder)
+months = agg.list_months(df)
+years = sorted(df["date"].dt.year.unique())
 
 st.title("Budget Dashboard")
+details_tab, annual_tab, edit_tab = st.tabs(["Details (month)", "Annual", "Review & Edit"])
 
-overview_tab, monthly_tab, review_tab = st.tabs(["Overview", "Monthly Breakdown", "Review & Edit"])
-
-with overview_tab:
-    col1, col2 = st.columns(2)
-    with col1:
-        st.pyplot(average_vs_current_figure(spend, months))
-    with col2:
-        st.pyplot(cap_status_figure(spend, months[-1]))
-
-with monthly_tab:
+# --- Details tab ---
+with details_tab:
     selected_month = st.selectbox("Month", options=list(reversed(months)), format_func=str)
-    st.pyplot(monthly_pie_figure(spend, selected_month))
+    m = month_slice(df, selected_month)
 
-with review_tab:
-    st.caption("Edit category/notes below, then Save changes to write them back to the per-month files in edited/.")
-    editable = edited_data.copy()
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Income", money(agg.total_income(m)))
+    c2.metric("Spending", money(agg.total_spending(m)))
+    c3.metric("Net savings", money(agg.net_savings(m)))
+
+    left, right = st.columns(2)
+    with left:
+        st.subheader("Category spending")
+        st.pyplot(charts.monthly_pie(df, selected_month))
+    with right:
+        st.subheader("Vs. your average")
+        st.pyplot(charts.average_vs_month_bar(df, selected_month))
+
+    st.subheader("Against category caps")
+    st.pyplot(charts.cap_status_bar(df, selected_month))
+
+# --- Annual tab ---
+with annual_tab:
+    selected_year = st.selectbox("Year", options=list(reversed(years)))
+    inc, spend, net = agg.annual_totals(df, selected_year)
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Total income", money(inc))
+    c2.metric("Total spending", money(spend))
+    c3.metric("Net savings", money(net))
+
+    st.subheader("Monthly spending by category")
+    st.pyplot(charts.monthly_pie_grid(df))
+
+    st.subheader("Category × month ($)")
+    pivot = agg.category_month_pivot(df)
+    pivot_display = pivot.astype(float).round(2)
+    pivot_display.columns = [str(c) for c in pivot_display.columns]
+    st.dataframe(pivot_display, width="stretch")
+
+    st.subheader("Spending by category over the year")
+    st.pyplot(charts.category_over_year_bar(df, selected_year))
+
+# --- Review & Edit tab ---
+with edit_tab:
+    st.caption("Edit category / notes below, then Save to write the changes back to the "
+               "per-month files in edited/. (Raw files are never modified.)")
+    editable = df.copy()
     editable["date"] = editable["date"].dt.strftime("%Y-%m-%d")
     edited = st.data_editor(
         editable,
         column_config={
-            "category": st.column_config.SelectboxColumn(options=list(CATEGORY_COLORS.keys()) + ["Ignore"]),
+            "category": st.column_config.SelectboxColumn(
+                options=list(CATEGORY_COLORS.keys()) + ["Ignore"]
+            ),
         },
-        disabled=["date", "account", "description", "debit", "credit", "net_amount", "balance", "source_file"],
-        use_container_width=True,
+        disabled=["date", "account", "description", "debit", "credit",
+                  "net_amount", "balance", "source_file"],
+        width="stretch",
         height=500,
     )
-    if st.button("Save changes"):
-        # only category/notes are actually editable (everything else is `disabled` above);
-        # overlay just those two onto the pristine original so Decimal/Timestamp dtypes
-        # in the other columns are never round-tripped through the editor's display types.
-        to_save = edited_data.copy()
-        to_save["category"] = edited["category"].values
-        to_save["notes"] = edited["notes"].values
-        written = save_transactions(to_save, edited_folder)
-        st.success(f"Saved {len(written)} file(s).")
-        st.cache_data.clear()
+
+    col_save, col_export = st.columns(2)
+    with col_save:
+        if st.button("Save changes"):
+            # overlay only the editable columns onto the pristine (Decimal/Timestamp) df
+            to_save = df.copy()
+            to_save["category"] = edited["category"].values
+            to_save["notes"] = edited["notes"].values
+            written = save_transactions(to_save, f"{data_folder}/{EDITED_SUBDIR}")
+            st.success(f"Saved {len(written)} file(s).")
+            st.cache_data.clear()
+    with col_export:
+        st.download_button(
+            "Export transactions as CSV",
+            data=editable.to_csv(index=False).encode("utf-8"),
+            file_name="transactions_export.csv",
+            mime="text/csv",
+        )
 
 st.caption(DISCLAIMER)
