@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pandas as pd
 
-from exporter import combine_edited_transactions, export_categorized_transactions
+from exporter import combine_edited_transactions, export_categorized_transactions, save_edited_transactions
 
 
 def _make_df():
@@ -130,3 +130,22 @@ def test_combine_edited_transactions_empty_folder_raises(tmp_path):
         assert False, "expected FileNotFoundError"
     except FileNotFoundError:
         pass
+
+
+def test_save_edited_transactions_overwrites_existing_file(tmp_path):
+    output_folder = tmp_path / "edited"
+    output_folder.mkdir(parents=True)
+    existing_path = output_folder / "2026.01_credit.csv"
+    existing_path.write_text("date,account,description,category,notes\n2026-01-02,credit,stale,Misc,old note\n")
+
+    df = _make_df()
+    df.loc[0, "category"] = "Grocery"
+    df.loc[0, "notes"] = "corrected"
+    written = save_edited_transactions(df, output_folder)
+
+    written_names = {p.name for p in written}
+    assert written_names == {"2026.01_credit.csv", "2026.02_debit.csv"}
+
+    credit_rows = pd.read_csv(output_folder / "2026.01_credit.csv")
+    assert list(credit_rows["notes"].fillna("")) == ["corrected", ""]
+    assert "stale" not in credit_rows["description"].values

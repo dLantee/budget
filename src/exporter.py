@@ -75,3 +75,27 @@ def combine_edited_transactions(
     out.to_csv(folder / combined_filename, index=False)
 
     return combined
+
+
+def save_edited_transactions(df: pd.DataFrame, edited_folder: str | Path) -> list[Path]:
+    """Write user-edited transactions back to their per-month files in edited_folder.
+
+    Unlike export_categorized_transactions (which skips a file if it already exists,
+    to protect manual edits from the automated pipeline), this always overwrites —
+    it's the explicit "save my edits" action from an interactive review UI (e.g. a
+    Streamlit data editor), so the caller's current in-memory state is the source of
+    truth. Groups df by source_file and writes each group to that filename. Dates are
+    formatted as ISO 8601 (YYYY-MM-DD) strings. Returns the paths written.
+    """
+    folder = Path(edited_folder)
+    folder.mkdir(parents=True, exist_ok=True)
+
+    written_paths = []
+    for source_file, group in df.groupby("source_file"):
+        out = group.copy()
+        out["date"] = out["date"].dt.strftime("%Y-%m-%d")
+        output_path = folder / source_file
+        out.to_csv(output_path, index=False)
+        written_paths.append(output_path)
+
+    return written_paths
