@@ -6,3 +6,5 @@ __pycache__/
 
 plans
 *_plan.*
+
+user_settings.json
