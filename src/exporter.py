@@ -14,11 +14,16 @@ def export_categorized_transactions(df: pd.DataFrame, output_folder: str | Path)
     touches the raw CSVs transactions were loaded from — but once a file exists in
     output_folder it is left untouched on later calls, since by then it may hold manual
     category corrections or notes. To force a file to be regenerated, delete it first.
-    Dates are formatted as ISO 8601 (YYYY-MM-DD) strings. Returns the paths of files
-    actually written (newly created only; pre-existing/skipped files are not included).
+    Rows categorized "Ignore" (bank-internal noise — see CLAUDE.md) are dropped and
+    never appear in the generated files; if that empties a source file entirely, no
+    file is written for it. Dates are formatted as ISO 8601 (YYYY-MM-DD) strings.
+    Returns the paths of files actually written (newly created only; pre-existing/
+    skipped files are not included).
     """
     folder = Path(output_folder)
     folder.mkdir(parents=True, exist_ok=True)
+
+    df = df[df["category"] != "Ignore"]
 
     written_paths = []
     for source_file, group in df.groupby("source_file"):
