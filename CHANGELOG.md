@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Best-effort spend categorization (`src/categorizer.py`) with a `category` column.
 - Blank `notes` column for manual annotations.
 - Per-file export to `edited/` (`src/exporter.py`), preserving original filenames.
+- `combine_edited_transactions()` to merge per-month `edited/` files into one.
 - `pyproject.toml` / `uv.lock` project setup with `pytest`.
 
 ### Changed
