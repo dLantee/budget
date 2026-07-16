@@ -43,3 +43,26 @@ def test_builders_return_figures():
     assert isinstance(charts.spending_vs_average_bar(df, feb), Figure)
     assert isinstance(charts.cap_status_bar(df, jan), Figure)
     assert isinstance(charts.category_over_year_bar(df, 2026), Figure)
+
+
+def test_builders_accept_custom_colors_and_caps():
+    df = _dataset()
+    jan = pd.Period("2026-01", "M")
+    colors = {"Grocery": "#111111", "Entertainment": "#222222", "Misc": "#333333"}
+    caps = {"Grocery": Decimal("120")}
+    assert isinstance(charts.monthly_pie(df, jan, colors=colors), Figure)
+    assert isinstance(charts.spending_vs_average_bar(df, jan, colors=colors, caps=caps), Figure)
+    assert isinstance(charts.cap_status_bar(df, jan, caps=caps), Figure)
+
+
+def test_unknown_category_uses_fallback_not_keyerror():
+    # a category absent from the supplied colors must not raise
+    df = pd.DataFrame([
+        _row("MYSTERY SHOP", "Health", debit="42.00", date="2026-01-05"),
+        _row("COSTCO", "Grocery", debit="100.00", date="2026-01-06"),
+    ])
+    colors = {"Grocery": "#111111"}  # no "Health"
+    jan = pd.Period("2026-01", "M")
+    assert isinstance(charts.monthly_pie(df, jan, colors=colors), Figure)
+    assert isinstance(charts.spending_vs_average_bar(df, jan, colors=colors), Figure)
+    assert isinstance(charts.category_over_year_bar(df, 2026, colors=colors), Figure)

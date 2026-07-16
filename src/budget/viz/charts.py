@@ -2,6 +2,10 @@
 
 Every function takes the cleaned dataset (and maybe a month/year) and returns a
 matplotlib Figure. No Streamlit here — the app renders these via st.pyplot.
+
+colors / caps default to the config constants but the app injects the user's settings.
+Color lookups fall back to FALLBACK_COLOR for any category present in the data but absent
+from the current settings, so editing categories can never KeyError a chart.
 """
 
 from decimal import Decimal
@@ -10,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from budget.analysis import aggregations as agg
-from budget.config import CATEGORY_CAPS, CATEGORY_COLORS, STATUS_COLORS, WARNING_THRESHOLD
+from budget.config import CATEGORY_CAPS, CATEGORY_COLORS, FALLBACK_COLOR, STATUS_COLORS, WARNING_THRESHOLD
 
 _INK = "#0b0b0b"
 
@@ -19,28 +23,41 @@ def _month_slice(df, month):
     return df[df["date"].dt.to_period("M") == month]
 
 
+def _colors_map(colors):
+    return colors if colors is not None else CATEGORY_COLORS
+
+
+def _caps_map(caps):
+    return caps if caps is not None else CATEGORY_CAPS
+
+
+def _color(colors, cat):
+    return colors.get(cat, FALLBACK_COLOR)
+
+
 def _dollar_autopct(values):
     total = sum(values)
     return lambda pct: f"${pct / 100 * total:,.0f}" if pct >= 5 else ""
 
 
-def monthly_pie(df, month) -> plt.Figure:
+def monthly_pie(df, month, colors=None) -> plt.Figure:
     """Pie of spending by category for a single month."""
+    colors = _colors_map(colors)
     totals = agg.spending_by_category(_month_slice(df, month))
     totals = totals[[float(v) > 0 for v in totals.values]]
     fig, ax = plt.subplots(figsize=(3.5, 3.5))
     values = [float(v) for v in totals.values]
-    colors = [CATEGORY_COLORS[c] for c in totals.index]
     ax.pie(
-        values, colors=colors, autopct=_dollar_autopct(values),
-        startangle=90, textprops={"color": _INK},
+        values, colors=[_color(colors, c) for c in totals.index],
+        autopct=_dollar_autopct(values), startangle=90, textprops={"color": _INK},
     )
     ax.set_title(str(month))
     return fig
 
 
-def monthly_pie_grid(df) -> plt.Figure:
+def monthly_pie_grid(df, colors=None) -> plt.Figure:
     """One pie per month, in a grid (annual overview)."""
+    colors = _colors_map(colors)
     months = agg.list_months(df)
     n_cols = min(3, len(months)) if months else 1
     n_rows = -(-len(months) // n_cols)  # ceil
@@ -50,10 +67,9 @@ def monthly_pie_grid(df) -> plt.Figure:
         totals = agg.spending_by_category(_month_slice(df, month))
         totals = totals[[float(v) > 0 for v in totals.values]]
         values = [float(v) for v in totals.values]
-        colors = [CATEGORY_COLORS[c] for c in totals.index]
         ax.pie(
-            values, colors=colors, autopct=_dollar_autopct(values),
-            startangle=90, textprops={"color": _INK},
+            values, colors=[_color(colors, c) for c in totals.index],
+            autopct=_dollar_autopct(values), startangle=90, textprops={"color": _INK},
         )
         ax.set_title(str(month))
     for ax in axes[len(months):]:
@@ -63,29 +79,32 @@ def monthly_pie_grid(df) -> plt.Figure:
     return fig
 
 
-def spending_vs_average_bar(df, selected_month) -> plt.Figure:
+def spending_vs_average_bar(df, selected_month, colors=None, caps=None) -> plt.Figure:
     """The selected month's spend per category (bars), with the completed-months
     average (diamond) and the category cap (red line) overlaid.
 
     The average is taken over all completed months — i.e. excluding only the last/
     current month, which is still in progress — so a partial month doesn't drag it
-    down. All other months count, including the selected one. Caps come from
-    CATEGORY_CAPS; categories without a cap simply get no red line.
+    down. All other months count, including the selected one. Categories without a cap
+    simply get no red line.
     """
+    colors, caps = _colors_map(colors), _caps_map(caps)
     last_month = agg.list_months(df)[-1]
-    averages = (
-        agg.average_monthly_by_category(df, exclude_month=last_month)
-        .reindex(CATEGORY_COLORS.keys(), fill_value=Decimal("0"))
-    )
-    spend = (
-        agg.spending_by_category(_month_slice(df, selected_month))
-        .reindex(CATEGORY_COLORS.keys(), fill_value=Decimal("0"))
-    )
+    averages = agg.average_monthly_by_category(df, exclude_month=last_month)
+    spend = agg.spending_by_category(_month_slice(df, selected_month))
+
+    # universe = configured categories + any extra categories present in the data
+    universe = list(colors.keys())
+    for c in list(averages.index) + list(spend.index):
+        if c not in universe:
+            universe.append(c)
+    averages = averages.reindex(universe, fill_value=Decimal("0"))
+    spend = spend.reindex(universe, fill_value=Decimal("0"))
     order = list(spend.sort_values(ascending=False).index)
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    colors = [CATEGORY_COLORS[c] for c in order]
-    bars = ax.barh(order, [float(spend[c]) for c in order], color=colors, label=f"{selected_month} spend")
+    bars = ax.barh(order, [float(spend[c]) for c in order],
+                   color=[_color(colors, c) for c in order], label=f"{selected_month} spend")
     ax.invert_yaxis()
     ax.set_xlabel("Spend ($)")
     for bar, cat in zip(bars, order):
@@ -95,9 +114,9 @@ def spending_vs_average_bar(df, selected_month) -> plt.Figure:
         [float(averages[c]) for c in order], order,
         marker="D", color=_INK, s=40, zorder=3, label="Average",
     )
-    capped = [c for c in order if c in CATEGORY_CAPS]
+    capped = [c for c in order if c in caps]
     ax.scatter(
-        [float(CATEGORY_CAPS[c]) for c in capped], capped,
+        [float(caps[c]) for c in capped], capped,
         marker="|", color="#d03b3b", s=200, linewidths=2, zorder=4, label="Cap",
     )
     ax.set_title(f"{selected_month} spend vs average (excl. {last_month}) & cap")
@@ -106,16 +125,17 @@ def spending_vs_average_bar(df, selected_month) -> plt.Figure:
     return fig
 
 
-def cap_status_bar(df, month) -> plt.Figure:
+def cap_status_bar(df, month, caps=None) -> plt.Figure:
     """Current-month spend vs. per-category caps, colored by status (ok/warning/over)."""
-    capped = list(CATEGORY_CAPS.keys())
+    caps = _caps_map(caps)
+    capped = list(caps.keys())
     current = (
         agg.spending_by_category(_month_slice(df, month))
         .reindex(capped, fill_value=Decimal("0"))
     )
     statuses = []
     for cat in capped:
-        cap, amount = CATEGORY_CAPS[cat], current[cat]
+        cap, amount = caps[cat], current[cat]
         if amount >= cap:
             statuses.append("exceeded")
         elif amount >= WARNING_THRESHOLD * cap:
@@ -124,16 +144,15 @@ def cap_status_bar(df, month) -> plt.Figure:
             statuses.append("ok")
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    colors = [STATUS_COLORS[s] for s in statuses]
-    ax.barh(capped, [float(current[c]) for c in capped], color=colors)
+    ax.barh(capped, [float(current[c]) for c in capped], color=[STATUS_COLORS[s] for s in statuses])
     ax.invert_yaxis()
     ax.set_xlabel("Current month spend ($)")
     for cat, status in zip(capped, statuses):
-        amount, cap = current[cat], CATEGORY_CAPS[cat]
+        amount, cap = current[cat], caps[cat]
         detail = f"OVER by ${float(amount - cap):,.0f}" if status == "exceeded" else f"{float(amount / cap) * 100:.0f}% of cap"
         ax.text(float(amount), capped.index(cat), f" ${float(amount):,.0f} ({detail})", va="center")
     ax.scatter(
-        [float(CATEGORY_CAPS[c]) for c in capped], capped,
+        [float(caps[c]) for c in capped], capped,
         marker="|", color=_INK, s=400, linewidths=2, zorder=3,
     )
     ax.set_title(f"Current Month Spending vs. Category Caps ({month})")
@@ -141,17 +160,18 @@ def cap_status_bar(df, month) -> plt.Figure:
     return fig
 
 
-def category_over_year_bar(df, year) -> plt.Figure:
+def category_over_year_bar(df, year, colors=None) -> plt.Figure:
     """Total spend per category over the year (bars) with a marker for that
     category's average monthly spend."""
+    colors = _colors_map(colors)
     year_df = df[df["date"].dt.year == year]
     totals = agg.spending_by_category(year_df)
     n_months = max(len(agg.list_months(year_df)), 1)
     averages = totals / n_months
 
     fig, ax = plt.subplots(figsize=(6, 4))
-    colors = [CATEGORY_COLORS[c] for c in totals.index]
-    bars = ax.barh(totals.index, [float(v) for v in totals.values], color=colors, label="Year total")
+    bars = ax.barh(totals.index, [float(v) for v in totals.values],
+                   color=[_color(colors, c) for c in totals.index], label="Year total")
     ax.invert_yaxis()
     ax.set_xlabel("Total spend for the year ($)")
     for bar, value in zip(bars, totals.values):
