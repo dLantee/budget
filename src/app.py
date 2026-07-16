@@ -13,7 +13,7 @@ from budget import settings as settings_mod
 from budget.analysis import aggregations as agg
 from budget.analysis.pipeline import build_dataset, rebuild_dataset
 from budget.config import DISCLAIMER, FALLBACK_COLOR
-from budget.io.exporter import save_transactions
+from budget.io.exporter import apply_edits, save_transactions
 from budget.viz import charts
 
 st.set_page_config(page_title="Budget Dashboard", layout="wide")
@@ -116,12 +116,72 @@ with annual_tab:
         st.subheader("Spending by category over the year")
         st.pyplot(charts.category_over_year_bar(df, selected_year, colors=colors), width="content")
 
+def build_filter_mask(df, category_names) -> pd.Series:
+    """Render the dynamic filter builder and return a boolean mask over df.index.
+
+    One filter row by default; each row picks a field then shows field-appropriate inputs.
+    "Add filter" stacks rows that AND together to narrow the shown rows.
+    """
+    fields = ["Category", "Date", "Account", "Description", "Notes"]
+    st.session_state.setdefault("re_filter_ids", [0])
+    st.session_state.setdefault("re_next_fid", 1)
+
+    mask = pd.Series(True, index=df.index)
+    min_date, max_date = df["date"].min().date(), df["date"].max().date()
+
+    for fid in list(st.session_state.re_filter_ids):
+        c_field, c_input, c_rm = st.columns([2, 5, 1])
+        field = c_field.selectbox("Filter", fields, key=f"re_field_{fid}", label_visibility="collapsed")
+
+        if field == "Category":
+            vals = c_input.multiselect("Categories", category_names, key=f"re_cat_{fid}",
+                                       placeholder="any category", label_visibility="collapsed")
+            if vals:
+                mask &= df["category"].isin(vals)
+        elif field == "Account":
+            vals = c_input.multiselect("Accounts", sorted(df["account"].unique()),
+                                       key=f"re_acct_{fid}", placeholder="any account",
+                                       label_visibility="collapsed")
+            if vals:
+                mask &= df["account"].isin(vals)
+        elif field == "Date":
+            d_from, d_to = c_input.columns(2)
+            f = d_from.date_input("From", value=min_date, key=f"re_from_{fid}")
+            t = d_to.date_input("To", value=max_date, key=f"re_to_{fid}")
+            dates = df["date"].dt.date
+            mask &= (dates >= f) & (dates <= t)
+        elif field in ("Description", "Notes"):
+            text = c_input.text_input(field, key=f"re_text_{fid}",
+                                      placeholder=f"{field.lower()} contains…",
+                                      label_visibility="collapsed")
+            if text:
+                mask &= df[field.lower()].str.contains(text, case=False, na=False)
+
+        if c_rm.button("✕", key=f"re_rm_{fid}", help="Remove filter"):
+            st.session_state.re_filter_ids.remove(fid)
+            st.rerun()
+
+    if st.button("➕ Add filter"):
+        st.session_state.re_filter_ids.append(st.session_state.re_next_fid)
+        st.session_state.re_next_fid += 1
+        st.rerun()
+
+    return mask
+
+
 # --- Review & Edit tab ---
 with edit_tab:
     if _needs_data():
-        st.caption("Edit category / notes below, then Save to write the changes back to the "
+        st.caption("Filter, then edit category / notes. Save writes changes back to the "
                    "per-month files in edited/. (Raw files are never modified.)")
-        editable = df.copy()
+
+        mask = build_filter_mask(df, category_names)
+        filtered = df[mask]
+        st.caption(f"Showing {len(filtered)} of {len(df)} transactions.")
+
+        actions = st.container()  # rendered above the table, filled after `edited` exists
+
+        editable = filtered.copy()
         editable["date"] = editable["date"].dt.strftime("%Y-%m-%d")
         edited = st.data_editor(
             editable,
@@ -131,21 +191,18 @@ with edit_tab:
             disabled=["date", "account", "description", "debit", "credit",
                       "net_amount", "balance", "source_file"],
             width="stretch",
-            height=500,
+            height=700,
         )
 
-        col_save, col_export = st.columns(2)
-        with col_save:
-            if st.button("Save changes"):
-                to_save = df.copy()
-                to_save["category"] = edited["category"].values
-                to_save["notes"] = edited["notes"].values
+        with actions:
+            b_save, b_export, _ = st.columns([2, 2, 6])
+            if b_save.button("Save changes"):
+                to_save = apply_edits(df, edited)
                 written = save_transactions(to_save, f"{data_folder}/{edited_subdir}")
                 st.success(f"Saved {len(written)} file(s).")
                 st.cache_data.clear()
-        with col_export:
-            st.download_button(
-                "Export transactions as CSV",
+            b_export.download_button(
+                "Export shown rows",
                 data=editable.to_csv(index=False).encode("utf-8"),
                 file_name="transactions_export.csv",
                 mime="text/csv",

@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pandas as pd
 
-from budget.io.exporter import combine_transactions, export_transactions, save_transactions
+from budget.io.exporter import apply_edits, combine_transactions, export_transactions, save_transactions
 
 
 def _make_df():
@@ -149,3 +149,24 @@ def test_save_transactions_overwrites_existing_file(tmp_path):
     credit_rows = pd.read_csv(output_folder / "2026.01_credit.csv")
     assert list(credit_rows["notes"].fillna("")) == ["corrected", ""]
     assert "stale" not in credit_rows["description"].values
+
+
+def test_apply_edits_only_touches_edited_index_rows():
+    full = _make_df()  # 3 rows, default RangeIndex 0..2
+    # simulate the editor showing only a filtered subset (row 1) with a changed category/notes
+    edited = full.loc[[1]].copy()
+    edited.loc[1, "category"] = "Travel"
+    edited.loc[1, "notes"] = "reclassified"
+
+    result = apply_edits(full, edited)
+
+    # only row 1 changed
+    assert result.loc[1, "category"] == "Travel"
+    assert result.loc[1, "notes"] == "reclassified"
+    # untouched rows keep their original values
+    assert result.loc[0, "category"] == full.loc[0, "category"]
+    assert result.loc[2, "category"] == full.loc[2, "category"]
+    # non-editable columns preserved (Decimal debit intact)
+    assert result.loc[0, "debit"] == full.loc[0, "debit"]
+    # original df not mutated
+    assert full.loc[1, "category"] != "Travel"

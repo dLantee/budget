@@ -102,3 +102,17 @@ def save_transactions(df: pd.DataFrame, edited_folder: str | Path) -> list[Path]
         written_paths.append(output_path)
 
     return written_paths
+
+
+def apply_edits(full_df: pd.DataFrame, edited: pd.DataFrame) -> pd.DataFrame:
+    """Return a copy of full_df with category/notes taken from edited, matched by index.
+
+    Save-prep for the review editor: the editor may show only a filtered subset, so edits
+    must be merged back by row index (not position) or unshown rows would be clobbered.
+    Only the `category` and `notes` columns are user-editable; everything else is preserved
+    from full_df.
+    """
+    result = full_df.copy()
+    result.loc[edited.index, "category"] = edited["category"]
+    result.loc[edited.index, "notes"] = edited["notes"]
+    return result
