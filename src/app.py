@@ -53,7 +53,7 @@ with details_tab:
     c3.metric("Net savings", money(agg.net_savings(m)))
 
     st.subheader("This month vs. average & cap")
-    st.pyplot(charts.spending_vs_average_bar(df, selected_month))
+    st.pyplot(charts.spending_vs_average_bar(df, selected_month), width="content")
 
 # --- Annual tab ---
 with annual_tab:
@@ -66,7 +66,7 @@ with annual_tab:
     c3.metric("Net savings", money(net))
 
     st.subheader("Monthly spending by category")
-    st.pyplot(charts.monthly_pie_grid(df))
+    st.pyplot(charts.monthly_pie_grid(df), width="content")
 
     st.subheader("Category × month ($)")
     pivot = agg.category_month_pivot(df)
@@ -75,7 +75,7 @@ with annual_tab:
     st.dataframe(pivot_display, width="stretch")
 
     st.subheader("Spending by category over the year")
-    st.pyplot(charts.category_over_year_bar(df, selected_year))
+    st.pyplot(charts.category_over_year_bar(df, selected_year), width="content")
 
 # --- Review & Edit tab ---
 with edit_tab:
