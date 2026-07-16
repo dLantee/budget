@@ -16,8 +16,8 @@ CASES = [
     ("B.C. HYDRO-PAP   BPY", "Utilities"),
     ("TD MHA PPP       TFS", "Savings"),
     ("TD MHA PPP       INV", "Savings"),
-    ("E-TRANSFER ***F5P", "Ignore"),
-    ("SEND E-TFR ***4QF", "Ignore"),
+    ("E-TRANSFER ***F5P", "Misc"),  # incoming e-transfer: NOT ignored (can be income)
+    ("SEND E-TFR ***4QF", "Ignore"),  # outgoing transfer still ignored
     ("LI520 TFR-TO C/C", "Ignore"),
     ("PAYPAL *SUPPSOURCE", "Misc"),
 ]

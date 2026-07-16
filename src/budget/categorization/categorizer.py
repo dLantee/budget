@@ -60,7 +60,7 @@ _CATEGORY_KEYWORDS: dict[str, list[str]] = {
     ],
     "Ignore": [
         "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE", "PREAUTHORIZED PAYMENT",
-        "PAYMENT - THANK YOU", "E-TRANSFER", "E-TFR", "TFR-TO", "TFR-FR",
+        "PAYMENT - THANK YOU", "E-TFR", "TFR-TO", "TFR-FR",
     ],
 }
 
@@ -73,10 +73,12 @@ def categorize(description: str) -> str:
     first match. Returns "Misc" when nothing matches — this includes non-spend rows
     like credit card bill payments, which have no home in the categories defined in
     CLAUDE.md, so Misc is the correct (not a fallback-of-failure) result for them.
-    Interac e-transfers and inter-account transfers (including paying off a credit
-    card) land in Ignore; internal transfers to savings/investment accounts, bank
-    fees/rebates, and utility bills land in the dedicated Savings/Ignore/Utilities
-    categories.
+    Outgoing e-transfers and inter-account transfers (SEND E-TFR, TFR-TO/FR, PTS TO,
+    paying off a credit card) land in Ignore; internal transfers to savings/investment
+    accounts, bank fees/rebates, and utility bills land in the dedicated
+    Savings/Ignore/Utilities categories. Incoming interac e-transfers ("E-TRANSFER")
+    are deliberately NOT ignored — they can be real money received from other people,
+    so they fall through to Misc (and count as income when they are credits).
     """
     upper = description.upper()
     for category, keywords in _CATEGORY_KEYWORDS.items():
