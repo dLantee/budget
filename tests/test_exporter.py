@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pandas as pd
 
-from exporter import combine_edited_transactions, export_categorized_transactions, save_edited_transactions
+from budget.io.exporter import combine_transactions, export_transactions, save_transactions
 
 
 def _make_df():
@@ -32,7 +32,7 @@ def _make_df():
 
 def test_export_writes_one_file_per_source_file(tmp_path):
     output_folder = tmp_path / "edited"
-    written = export_categorized_transactions(_make_df(), output_folder)
+    written = export_transactions(_make_df(), output_folder)
 
     written_names = {p.name for p in written}
     assert written_names == {"2026.01_credit.csv", "2026.02_debit.csv"}
@@ -50,7 +50,7 @@ def test_export_drops_ignore_category_rows(tmp_path):
     df.loc[1, "category"] = "Ignore"  # E-TRANSFER ***F5P
 
     output_folder = tmp_path / "edited"
-    export_categorized_transactions(df, output_folder)
+    export_transactions(df, output_folder)
 
     credit_rows = pd.read_csv(output_folder / "2026.01_credit.csv")
     assert list(credit_rows["description"]) == ["COSTCO WHOLESAL"]
@@ -61,7 +61,7 @@ def test_export_writes_no_file_when_all_rows_ignored(tmp_path):
     df.loc[df["source_file"] == "2026.02_debit.csv", "category"] = "Ignore"
 
     output_folder = tmp_path / "edited"
-    written = export_categorized_transactions(df, output_folder)
+    written = export_transactions(df, output_folder)
 
     written_names = {p.name for p in written}
     assert written_names == {"2026.01_credit.csv"}
@@ -74,7 +74,7 @@ def test_export_skips_existing_files(tmp_path):
     existing_path = output_folder / "2026.01_credit.csv"
     existing_path.write_text("date,account,description,category,notes\n2026-01-02,credit,hand-edited,Grocery,my note\n")
 
-    written = export_categorized_transactions(_make_df(), output_folder)
+    written = export_transactions(_make_df(), output_folder)
 
     written_names = {p.name for p in written}
     assert written_names == {"2026.02_debit.csv"}
@@ -88,7 +88,7 @@ def _write_edited_csv(folder, name, rows_csv_body):
     (folder / name).write_text(header + rows_csv_body)
 
 
-def test_combine_edited_transactions(tmp_path):
+def test_combine_transactions(tmp_path):
     edited_folder = tmp_path / "edited"
     _write_edited_csv(
         edited_folder,
@@ -101,7 +101,7 @@ def test_combine_edited_transactions(tmp_path):
         "2026-02-01,debit,APPLE.COM/BILL,Misc,,10.00,,-10.00,100.00,2026.02_debit.csv\n",
     )
 
-    combined = combine_edited_transactions(edited_folder)
+    combined = combine_transactions(edited_folder)
 
     assert len(combined) == 2
     assert pd.api.types.is_datetime64_any_dtype(combined["date"])
@@ -110,7 +110,7 @@ def test_combine_edited_transactions(tmp_path):
     assert (edited_folder / "all_transactions.csv").exists()
 
 
-def test_combine_edited_transactions_does_not_duplicate_on_rerun(tmp_path):
+def test_combine_transactions_does_not_duplicate_on_rerun(tmp_path):
     edited_folder = tmp_path / "edited"
     _write_edited_csv(
         edited_folder,
@@ -118,21 +118,21 @@ def test_combine_edited_transactions_does_not_duplicate_on_rerun(tmp_path):
         "2026-01-02,credit,COSTCO WHOLESAL,Grocery,,67.19,,-67.19,42693.52,2026.01_credit.csv\n",
     )
 
-    combine_edited_transactions(edited_folder)
-    combined_again = combine_edited_transactions(edited_folder)
+    combine_transactions(edited_folder)
+    combined_again = combine_transactions(edited_folder)
 
     assert len(combined_again) == 1
 
 
-def test_combine_edited_transactions_empty_folder_raises(tmp_path):
+def test_combine_transactions_empty_folder_raises(tmp_path):
     try:
-        combine_edited_transactions(tmp_path)
+        combine_transactions(tmp_path)
         assert False, "expected FileNotFoundError"
     except FileNotFoundError:
         pass
 
 
-def test_save_edited_transactions_overwrites_existing_file(tmp_path):
+def test_save_transactions_overwrites_existing_file(tmp_path):
     output_folder = tmp_path / "edited"
     output_folder.mkdir(parents=True)
     existing_path = output_folder / "2026.01_credit.csv"
@@ -141,7 +141,7 @@ def test_save_edited_transactions_overwrites_existing_file(tmp_path):
     df = _make_df()
     df.loc[0, "category"] = "Grocery"
     df.loc[0, "notes"] = "corrected"
-    written = save_edited_transactions(df, output_folder)
+    written = save_transactions(df, output_folder)
 
     written_names = {p.name for p in written}
     assert written_names == {"2026.01_credit.csv", "2026.02_debit.csv"}

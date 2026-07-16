@@ -1,6 +1,6 @@
 import pytest
 
-from categorizer import categorize
+from budget.categorization.categorizer import categorize
 
 CASES = [
     ("COSTCO WHOLESAL", "Grocery"),

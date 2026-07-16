@@ -1,4 +1,4 @@
-"""Best-effort spend categorization for TD transaction descriptions."""
+"""Best-effort spend categorization for bank transaction descriptions."""
 
 CATEGORIES = (
     "Grocery",
@@ -15,7 +15,7 @@ CATEGORIES = (
 )
 
 # Uppercase substring keywords per category, checked in this priority order.
-# Built from the actual merchant descriptions seen in the TD exports.
+# Built from the actual merchant descriptions seen in the exports.
 _CATEGORY_KEYWORDS: dict[str, list[str]] = {
     "Grocery": [
         "COSTCO", "SUPERMARKET", "SAFEWAY", "SAVE ON FOODS", "FRESH ST",

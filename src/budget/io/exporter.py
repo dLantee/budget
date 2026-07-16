@@ -1,13 +1,16 @@
-"""Writes derived, editable copies of transaction data for manual review."""
+"""Writes derived, editable copies of transaction data for manual review.
+
+Never touches the raw source files -- only the editable ``edited/`` layer.
+"""
 
 from pathlib import Path
 
 import pandas as pd
 
-from data_loader import _to_decimal
+from budget.money import to_decimal
 
 
-def export_categorized_transactions(df: pd.DataFrame, output_folder: str | Path) -> list[Path]:
+def export_transactions(df: pd.DataFrame, output_folder: str | Path) -> list[Path]:
     """Write categorized transactions to per-source-file CSVs for manual review.
 
     One output file is written per distinct source_file value, using the same filename
@@ -41,20 +44,20 @@ def export_categorized_transactions(df: pd.DataFrame, output_folder: str | Path)
     return written_paths
 
 
-def combine_edited_transactions(
+def combine_transactions(
     edited_folder: str | Path,
     combined_filename: str = "all_transactions.csv",
 ) -> pd.DataFrame:
     """Read all per-month files in edited_folder and combine them into one DataFrame.
 
-    Lets the user review/annotate each month's file separately (via
-    export_categorized_transactions, which never overwrites an existing file) while
-    still getting one unified view for analysis. Excludes combined_filename itself
-    from the files it reads, so re-running this doesn't fold its own prior output
-    back in as a duplicate month. date is parsed to Timestamp and the money columns
-    to Decimal, matching load_td_transactions's dtypes. The combined file is always
-    fully rewritten on each call — unlike the per-month files, it isn't meant to be
-    hand-edited directly, so there's nothing to protect by skipping it.
+    Lets the user review/annotate each month's file separately (via export_transactions,
+    which never overwrites an existing file) while still getting one unified view for
+    analysis. Excludes combined_filename itself from the files it reads, so re-running
+    this doesn't fold its own prior output back in as a duplicate month. date is parsed
+    to Timestamp and the money columns to Decimal, matching load_transactions's dtypes.
+    The combined file is always fully rewritten on each call — unlike the per-month
+    files, it isn't meant to be hand-edited directly, so there's nothing to protect by
+    skipping it.
 
     Raises FileNotFoundError if edited_folder has no (other) CSV files yet.
     """
@@ -67,7 +70,7 @@ def combine_edited_transactions(
     combined["notes"] = combined["notes"].fillna("")
     combined["date"] = pd.to_datetime(combined["date"], format="%Y-%m-%d")
     for col in ("debit", "credit", "net_amount", "balance"):
-        combined[col] = combined[col].apply(_to_decimal)
+        combined[col] = combined[col].apply(to_decimal)
     combined = combined.sort_values(["account", "date"]).reset_index(drop=True)
 
     out = combined.copy()
@@ -77,14 +80,14 @@ def combine_edited_transactions(
     return combined
 
 
-def save_edited_transactions(df: pd.DataFrame, edited_folder: str | Path) -> list[Path]:
+def save_transactions(df: pd.DataFrame, edited_folder: str | Path) -> list[Path]:
     """Write user-edited transactions back to their per-month files in edited_folder.
 
-    Unlike export_categorized_transactions (which skips a file if it already exists,
-    to protect manual edits from the automated pipeline), this always overwrites —
-    it's the explicit "save my edits" action from an interactive review UI (e.g. a
-    Streamlit data editor), so the caller's current in-memory state is the source of
-    truth. Groups df by source_file and writes each group to that filename. Dates are
+    Unlike export_transactions (which skips a file if it already exists, to protect
+    manual edits from the automated pipeline), this always overwrites — it's the
+    explicit "save my edits" action from an interactive review UI (e.g. a Streamlit
+    data editor), so the caller's current in-memory state is the source of truth.
+    Groups df by source_file and writes each group to that filename. Dates are
     formatted as ISO 8601 (YYYY-MM-DD) strings. Returns the paths written.
     """
     folder = Path(edited_folder)
