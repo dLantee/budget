@@ -43,6 +43,14 @@ def test_builders_return_figures():
     assert isinstance(charts.spending_vs_average_bar(df, feb), Figure)
     assert isinstance(charts.cap_status_bar(df, jan), Figure)
     assert isinstance(charts.category_over_year_bar(df, 2026), Figure)
+    assert isinstance(charts.category_month_lines(df), Figure)
+
+
+def test_category_month_lines_filters_to_selected_categories():
+    df = _dataset()  # spend categories: Grocery, Entertainment
+    fig = charts.category_month_lines(df, categories=["Grocery"])
+    solid = [ln for ln in fig.axes[0].lines if ln.get_linestyle() == "-"]
+    assert [ln.get_label() for ln in solid] == ["Grocery"]
 
 
 def test_builders_accept_custom_colors_and_caps():
@@ -53,6 +61,7 @@ def test_builders_accept_custom_colors_and_caps():
     assert isinstance(charts.monthly_pie(df, jan, colors=colors), Figure)
     assert isinstance(charts.spending_vs_average_bar(df, jan, colors=colors, caps=caps), Figure)
     assert isinstance(charts.cap_status_bar(df, jan, caps=caps), Figure)
+    assert isinstance(charts.category_month_lines(df, colors=colors), Figure)
 
 
 def test_unknown_category_uses_fallback_not_keyerror():
@@ -66,3 +75,4 @@ def test_unknown_category_uses_fallback_not_keyerror():
     assert isinstance(charts.monthly_pie(df, jan, colors=colors), Figure)
     assert isinstance(charts.spending_vs_average_bar(df, jan, colors=colors), Figure)
     assert isinstance(charts.category_over_year_bar(df, 2026, colors=colors), Figure)
+    assert isinstance(charts.category_month_lines(df, colors=colors), Figure)

@@ -160,6 +160,40 @@ def cap_status_bar(df, month, caps=None) -> plt.Figure:
     return fig
 
 
+def category_month_lines(df, colors=None, categories=None) -> plt.Figure:
+    """Line chart of monthly spend per category; one line per category, months on x.
+
+    Each category also gets a dashed horizontal line at its average monthly spend over
+    completed months (excluding the last/current in-progress month). Pass ``categories``
+    (a list of names) to plot only that subset.
+    """
+    colors = _colors_map(colors)
+    pivot = agg.category_month_pivot(df)
+    if categories is not None:
+        pivot = pivot.loc[[c for c in pivot.index if c in categories]]
+    months = list(pivot.columns)
+    x = range(len(months))
+
+    all_months = agg.list_months(df)
+    last_month = all_months[-1] if all_months else None
+    averages = agg.average_monthly_by_category(df, exclude_month=last_month)
+
+    fig, ax = plt.subplots(figsize=(6, 4))
+    for cat, row in pivot.iterrows():
+        color = _color(colors, cat)
+        ax.plot(x, [float(v) for v in row.values], marker="o", markersize=4, color=color, label=cat)
+        if cat in averages.index:
+            ax.axhline(float(averages[cat]), color=color, linestyle="--", linewidth=1, alpha=0.6)
+    ax.set_xticks(list(x))
+    ax.set_xticklabels([m.strftime("%b") for m in months])
+    ax.set_ylabel("Spend ($)")
+    excl = f" (dashed = avg, excl. {last_month.strftime('%b')})" if last_month is not None else ""
+    ax.set_title(f"Monthly spend by category{excl}")
+    ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5), fontsize=7)
+    fig.subplots_adjust(right=0.75)  # reserve room for the outside legend (st.pyplot won't clip)
+    return fig
+
+
 def category_over_year_bar(df, year, colors=None) -> plt.Figure:
     """Total spend per category over the year (bars) with a marker for that
     category's average monthly spend."""

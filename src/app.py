@@ -102,6 +102,17 @@ with annual_tab:
         pivot_display.columns = [c.strftime("%b") for c in pivot_display.columns]
         st.dataframe(pivot_display, width="stretch")
 
+        st.subheader("Monthly trend by category")
+        trend_options = list(agg.spending_by_category(df).index)
+        trend_selected = st.multiselect("Categories", options=trend_options, default=trend_options)
+        if not trend_selected:
+            st.info("Select at least one category to show the trend.")
+        else:
+            st.pyplot(
+                charts.category_month_lines(df, colors=colors, categories=trend_selected),
+                width="content",
+            )
+
         st.subheader("Spending by category over the year")
         st.pyplot(charts.category_over_year_bar(df, selected_year, colors=colors), width="content")
 
