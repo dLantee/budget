@@ -27,7 +27,7 @@ def _detect_date_format(sample: str) -> str:
     raise ValueError(f"Unrecognized date format in export: {sample!r}")
 
 
-def _load_one_file(path: Path) -> pd.DataFrame:
+def _load_one_file(path: Path, keyword_map=None) -> pd.DataFrame:
     match = _FILENAME_RE.match(path.name)
     if not match:
         raise ValueError(
@@ -49,7 +49,7 @@ def _load_one_file(path: Path) -> pd.DataFrame:
 
     df["account"] = account
     df["source_file"] = path.name
-    df["category"] = df["description"].apply(categorize)
+    df["category"] = df["description"].apply(lambda d: categorize(d, keyword_map))
     df["notes"] = ""
 
     return df[
@@ -60,7 +60,7 @@ def _load_one_file(path: Path) -> pd.DataFrame:
     ]
 
 
-def load_transactions(data_folder: str | Path) -> pd.DataFrame:
+def load_transactions(data_folder: str | Path, keyword_map=None) -> pd.DataFrame:
     """Load and combine all raw account CSV exports in a folder into one DataFrame.
 
     Each source file is a monthly, headerless export named "YYYY.MM_<account name>.csv"
@@ -80,6 +80,6 @@ def load_transactions(data_folder: str | Path) -> pd.DataFrame:
     if not csv_paths:
         raise FileNotFoundError(f"No CSV files found in {folder}")
 
-    frames = [_load_one_file(path) for path in csv_paths]
+    frames = [_load_one_file(path, keyword_map) for path in csv_paths]
     combined = pd.concat(frames, ignore_index=True)
     return combined.sort_values(["account", "date"]).reset_index(drop=True)

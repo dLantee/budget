@@ -26,3 +26,16 @@ CASES = [
 @pytest.mark.parametrize("description,expected", CASES)
 def test_categorize(description, expected):
     assert categorize(description) == expected
+
+
+def test_categorize_with_custom_keyword_map():
+    kw = {"Coffee": ["STARBUCKS", "TIM HORTONS"], "Fuel": ["SHELL"]}
+    assert categorize("STARBUCKS #123", kw) == "Coffee"
+    assert categorize("SHELL C12389", kw) == "Fuel"
+    assert categorize("COSTCO WHOLESAL", kw) == "Misc"  # not in custom map -> fallback
+
+
+def test_categorize_priority_follows_map_order():
+    # first matching category in map order wins
+    kw = {"A": ["SHOP"], "B": ["SHOP"]}
+    assert categorize("SHOP X", kw) == "A"
