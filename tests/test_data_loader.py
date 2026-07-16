@@ -23,6 +23,7 @@ def test_load_td_transactions(tmp_path):
 
     assert len(df) == 4
     assert set(df["account"]) == {"debit", "credit"}
+    assert (df["notes"] == "").all()
 
     iso_rows = df[df["account"] == "debit"].sort_values("date")
     assert list(iso_rows["date"]) == [pd.Timestamp("2026-01-02"), pd.Timestamp("2026-01-05")]
@@ -38,7 +39,7 @@ def test_load_td_transactions(tmp_path):
     assert mdy_rows.iloc[0]["credit"] == Decimal("27.64")
     assert mdy_rows.iloc[0]["net_amount"] == Decimal("27.64")
     assert mdy_rows.iloc[0]["category"] == "Shopping"  # LONDON DRUGS 90
-    assert mdy_rows.iloc[1]["category"] == "Misc"  # SQUARE ONE INSURANCE doesn't match
+    assert mdy_rows.iloc[1]["category"] == "Utilities"  # SQUARE ONE INSURANCE matches
 
 
 def test_load_td_transactions_empty_folder_raises(tmp_path):

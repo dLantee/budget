@@ -5,24 +5,30 @@ from pathlib import Path
 import pandas as pd
 
 
-def export_categorized_transactions(
-    df: pd.DataFrame,
-    output_folder: str | Path,
-    filename: str = "categorized_transactions.csv",
-) -> Path:
-    """Write categorized transactions to a CSV for manual category review/correction.
+def export_categorized_transactions(df: pd.DataFrame, output_folder: str | Path) -> list[Path]:
+    """Write categorized transactions to per-source-file CSVs for manual review.
 
-    This is a derived review artifact, not raw source data: it overwrites the same
-    file on each call (so re-running the notebook doesn't pile up duplicates), and it
-    only ever writes into output_folder — it never touches the raw CSVs transactions
-    were loaded from. Dates are formatted as ISO 8601 (YYYY-MM-DD) strings.
+    One output file is written per distinct source_file value, using the same filename
+    as the raw CSV it came from, so edits stay scoped to the same month/account the raw
+    export covers. This is a derived review artifact, not raw source data — it never
+    touches the raw CSVs transactions were loaded from — but once a file exists in
+    output_folder it is left untouched on later calls, since by then it may hold manual
+    category corrections or notes. To force a file to be regenerated, delete it first.
+    Dates are formatted as ISO 8601 (YYYY-MM-DD) strings. Returns the paths of files
+    actually written (newly created only; pre-existing/skipped files are not included).
     """
     folder = Path(output_folder)
     folder.mkdir(parents=True, exist_ok=True)
 
-    out = df.copy()
-    out["date"] = out["date"].dt.strftime("%Y-%m-%d")
+    written_paths = []
+    for source_file, group in df.groupby("source_file"):
+        output_path = folder / source_file
+        if output_path.exists():
+            continue
 
-    output_path = folder / filename
-    out.to_csv(output_path, index=False)
-    return output_path
+        out = group.copy()
+        out["date"] = out["date"].dt.strftime("%Y-%m-%d")
+        out.to_csv(output_path, index=False)
+        written_paths.append(output_path)
+
+    return written_paths

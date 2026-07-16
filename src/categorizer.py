@@ -53,13 +53,14 @@ _CATEGORY_KEYWORDS: dict[str, list[str]] = {
         "TUITION", "COURSE", "UDEMY", "COURSERA", "UNIVERSITY", "COLLEGE",
     ],
     "Utilities": [
-        "B.C. HYDRO-PAP",
+        "B.C. HYDRO-PAP", "NOVUS", "SQUARE ONE",
     ],
     "Savings": [
         "TFS", "TD MHA PPP",
     ],
     "Ignore": [
-        "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE",
+        "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE", "PREAUTHORIZED PAYMENT",
+        "PAYMENT - THANK YOU",
     ],
 }
 

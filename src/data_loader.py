@@ -59,10 +59,11 @@ def _load_one_file(path: Path) -> pd.DataFrame:
     df["account"] = account
     df["source_file"] = path.name
     df["category"] = df["description"].apply(categorize)
+    df["notes"] = ""
 
     return df[
         [
-            "date", "account", "description", "category",
+            "date", "account", "description", "category", "notes",
             "debit", "credit", "net_amount", "balance", "source_file",
         ]
     ]
@@ -77,7 +78,8 @@ def load_td_transactions(data_folder: str | Path) -> pd.DataFrame:
     Dates are parsed to pandas Timestamps (ISO 8601 or MM/DD/YYYY source format, detected
     per file); format as ISO 8601 strings at display/export time. category is a best-effort
     keyword-based guess (see categorizer.categorize) using the categories defined in
-    CLAUDE.md — not authoritative, review before relying on it for reporting.
+    CLAUDE.md — not authoritative, review before relying on it for reporting. notes is
+    always blank on load — a free-text column for the user to fill in by hand later.
 
     Raises FileNotFoundError if the folder has no CSV files, and ValueError if a file's
     name or date column doesn't match the expected TD export format.
