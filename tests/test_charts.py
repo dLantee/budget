@@ -40,6 +40,6 @@ def test_builders_return_figures():
     jan, feb = pd.Period("2026-01", "M"), pd.Period("2026-02", "M")
     assert isinstance(charts.monthly_pie(df, jan), Figure)
     assert isinstance(charts.monthly_pie_grid(df), Figure)
-    assert isinstance(charts.average_vs_month_bar(df, feb), Figure)
+    assert isinstance(charts.spending_vs_average_bar(df, feb), Figure)
     assert isinstance(charts.cap_status_bar(df, jan), Figure)
     assert isinstance(charts.category_over_year_bar(df, 2026), Figure)

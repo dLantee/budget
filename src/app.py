@@ -52,11 +52,8 @@ with details_tab:
     c2.metric("Spending", money(agg.total_spending(m)))
     c3.metric("Net savings", money(agg.net_savings(m)))
 
-    st.subheader("Vs. your average")
-    st.pyplot(charts.average_vs_month_bar(df, selected_month))
-
-    st.subheader("Against category caps")
-    st.pyplot(charts.cap_status_bar(df, selected_month))
+    st.subheader("This month vs. average & cap")
+    st.pyplot(charts.spending_vs_average_bar(df, selected_month))
 
 # --- Annual tab ---
 with annual_tab:
