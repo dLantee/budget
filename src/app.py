@@ -99,7 +99,7 @@ with annual_tab:
         st.subheader("Category × month ($)")
         pivot = agg.category_month_pivot(df)
         pivot_display = pivot.astype(float).round(2)
-        pivot_display.columns = [str(c) for c in pivot_display.columns]
+        pivot_display.columns = [c.strftime("%b") for c in pivot_display.columns]
         st.dataframe(pivot_display, width="stretch")
 
         st.subheader("Spending by category over the year")
