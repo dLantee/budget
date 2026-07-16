@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-07-15
+
 ### Added
 - Streamlit dashboard (`src/app.py`) with Details, Annual, and Review & Edit tabs.
 - Income and net-savings figures (income = credits minus `Ignore`).
@@ -26,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Removed
 - `annual_budget.ipynb` (logic migrated into the package).
 
-## [0.1.0] - 2024-07-15
+## [0.1.0] - 2026-07-15
 
 ### Added
 - TD account CSV loader (`src/data_loader.py`).
