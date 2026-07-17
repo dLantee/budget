@@ -24,6 +24,8 @@ def test_load_transactions(tmp_path):
     assert len(df) == 4
     assert set(df["account"]) == {"debit", "credit"}
     assert (df["notes"] == "").all()
+    assert df["id"].is_unique          # identity is assigned at load
+    assert (df["category_source"] == "auto").all()   # nothing manual yet
 
     iso_rows = df[df["account"] == "debit"].sort_values("date")
     assert list(iso_rows["date"]) == [pd.Timestamp("2026-01-02"), pd.Timestamp("2026-01-05")]

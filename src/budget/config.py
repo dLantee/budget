@@ -1,11 +1,44 @@
 """Shared display/config constants and default data locations."""
 
 from decimal import Decimal
+from pathlib import Path
+from typing import NamedTuple
 
 # --- Default data locations (external; raw is read-only, never written) ---
 DEFAULT_DATA_FOLDER = "d:/Lib/docs/TD/accounts"
 RAW_SUBDIR = "raw"
+GENERATED_SUBDIR = "generated"
 EDITED_SUBDIR = "edited"
+
+# Both derived layers are a single file. Never glob a data folder for CSVs: the legacy
+# layout kept one file per month, and picking those up would silently duplicate every row.
+DATASET_FILENAME = "transactions.csv"
+
+
+class DataPaths(NamedTuple):
+    """Where the three data layers live.
+
+    raw is read-only source; generated is the derived, auto-categorized cache rebuilt on
+    every load; edited is the user-edit overlay. A NamedTuple rather than a bare tuple so
+    adding a layer doesn't silently break positional unpacking at the call sites.
+    """
+
+    data_folder: str = DEFAULT_DATA_FOLDER
+    raw_subdir: str = RAW_SUBDIR
+    generated_subdir: str = GENERATED_SUBDIR
+    edited_subdir: str = EDITED_SUBDIR
+
+    @property
+    def raw_folder(self) -> Path:
+        return Path(self.data_folder) / self.raw_subdir
+
+    @property
+    def generated_file(self) -> Path:
+        return Path(self.data_folder) / self.generated_subdir / DATASET_FILENAME
+
+    @property
+    def edited_file(self) -> Path:
+        return Path(self.data_folder) / self.edited_subdir / DATASET_FILENAME
 
 # Fixed category -> color mapping (not data-dependent), so colors stay the same on every
 # re-run regardless of which categories dominate spending that run. The first 8 are the
@@ -29,15 +62,12 @@ CATEGORY_COLORS = {
 # averages as a starting point -- not a recommendation. Categories not listed here
 # have no cap.
 CATEGORY_CAPS = {
-    "Misc": Decimal("1500"),
-    "Savings": Decimal("1250"),
-    "Travel": Decimal("700"),
-    "Grocery": Decimal("650"),
-    "DineOut": Decimal("450"),
-    "Transportation": Decimal("450"),
+    "Misc": Decimal("300"),
+    "Grocery": Decimal("550"),
+    "DineOut": Decimal("300"),
+    "Transportation": Decimal("250"),
     "Shopping": Decimal("350"),
     "Entertainment": Decimal("175"),
-    "Utilities": Decimal("150"),
 }
 
 # Default keyword map used by categorizer.categorize when no settings override is given.
@@ -88,11 +118,30 @@ DEFAULT_CATEGORY_KEYWORDS: dict[str, list[str]] = {
         "PTS TO", "MONTHLY ACCOUNT FEE", "ACCT BAL REBATE", "PREAUTHORIZED PAYMENT",
         "PAYMENT - THANK YOU", "E-TFR", "TFR-TO", "TFR-FR",
     ],
+    "Income": [
+        # NOT bare "PAY": it's a substring of PAYPAL, PAYBYPHONE, etc. and would
+        # miscategorize ordinary debit purchases as income.
+        "PAYROLL", "DIRECT DEPOSIT", "DEPOSIT", "INTEREST", "REIMBURSEMENT",
+    ],
 }
 
 # Categories with special, hardwired behavior that Settings must not rename/remove:
-# Misc is the keyword-less fallback; Ignore is excluded from spend/income and dropped on export.
+# Misc is the keyword-less fallback; Ignore is excluded from spend/income (its rows are kept
+# in the dataset and filtered at query time, so they stay reviewable).
 LOCKED_CATEGORIES = ("Misc", "Ignore")
+
+# Categories the metric math treats specially (see analysis.aggregations):
+IGNORE_CATEGORY = "Ignore"        # bank-internal noise: excluded from every total
+SAVINGS_CATEGORY = "Savings"      # money out, but allocated on purpose -- gets its own tile
+UTILITIES_CATEGORY = "Utilities"  # money out, but a fixed bill -- gets its own tile
+
+# Real money, but not discretionary spending: kept out of the Spending tile so the
+# per-category chart bars sum to exactly that tile. See DEFAULT_HIDDEN_FROM_CHARTS.
+NON_DISCRETIONARY_CATEGORIES = (SAVINGS_CATEGORY, UTILITIES_CATEGORY)
+
+# Default value of each category's `in_charts` setting: these three are excluded from the
+# per-category charts (Ignore isn't spending; Savings and Utilities have their own tiles).
+DEFAULT_HIDDEN_FROM_CHARTS = (IGNORE_CATEGORY, SAVINGS_CATEGORY, UTILITIES_CATEGORY)
 
 # Used for any category that appears in the data but has no color in the current settings.
 FALLBACK_COLOR = "#898781"

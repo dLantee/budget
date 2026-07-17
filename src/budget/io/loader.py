@@ -8,6 +8,7 @@ import pandas as pd
 
 from budget.categorization.categorizer import categorize
 from budget.money import to_decimal
+from budget.schema import AUTO, DATASET_COLUMNS, assign_ids
 
 _FILENAME_RE = re.compile(r"^\d{4}\.\d{2}_(?P<account>.+)\.csv$")
 _COLUMNS = ["date_raw", "description", "debit", "credit", "balance"]
@@ -50,14 +51,13 @@ def _load_one_file(path: Path, keyword_map=None) -> pd.DataFrame:
     df["account"] = account
     df["source_file"] = path.name
     df["category"] = df["description"].apply(lambda d: categorize(d, keyword_map))
+    df["category_source"] = AUTO
     df["notes"] = ""
+    df["exclude_trend"] = False
 
-    return df[
-        [
-            "date", "account", "description", "category", "notes",
-            "debit", "credit", "net_amount", "balance", "source_file",
-        ]
-    ]
+    # Identity is assigned here, on this file's native row order, before the caller concats
+    # and sorts -- the occurrence index is positional, so ids must not depend on a sort.
+    return assign_ids(df)[list(DATASET_COLUMNS)]
 
 
 def load_transactions(data_folder: str | Path, keyword_map=None) -> pd.DataFrame:
@@ -69,8 +69,11 @@ def load_transactions(data_folder: str | Path, keyword_map=None) -> pd.DataFrame
     Dates are parsed to pandas Timestamps (ISO 8601 or MM/DD/YYYY source format, detected
     per file); format as ISO 8601 strings at display/export time. category is a best-effort
     keyword-based guess (see categorizer.categorize) using the categories defined in
-    CLAUDE.md — not authoritative, review before relying on it for reporting. notes is
-    always blank on load — a free-text column for the user to fill in by hand later.
+    CLAUDE.md — not authoritative, review before relying on it for reporting, and marked
+    category_source="auto" so a later regeneration is free to recompute it. notes is always
+    blank and exclude_trend always False on load — both live in the edited/ overlay and are
+    merged in by the pipeline, never by this loader. id is a stable content hash (see
+    schema.assign_ids).
 
     Raises FileNotFoundError if the folder has no CSV files, and ValueError if a file's
     name or date column doesn't match the expected export format.

@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Current-month progress chart (Details tab): cumulative spend for a selected category by
+  day, with toggleable trend (per-day average across all months with data for that day), cap,
+  and month-end prediction.
+- Stable transaction `id` (content hash of the raw fields), so edits can be matched across
+  a regeneration. See `budget/schema.py`.
+- `generated/` layer: the auto-categorized dataset, rebuilt from raw on every load.
+- `category_source` (`auto`/`manual`): regeneration only recategorizes `auto` rows. Set a row
+  back to `auto` in the table to hand it back to the keyword rules.
+- Details tab now holds the filter builder and the transaction table (merged in from
+  Review & Edit); the filtered rows drive every chart and summary tile.
+- "Show Ignore rows" toggle, so bank noise and reversal pairs can be audited.
+- Per-category `in_charts` setting: keeps a category out of the per-category charts without
+  affecting the money math. Off by default for Ignore, Savings and Utilities.
+- `$200` light-gray sub-guide-lines on the charts (the step doubles on large axes).
+- Cap lines on the Annual charts: a dotted red line per capped category on the monthly trend,
+  and `months × cap` on the category-over-year chart.
+
+### Changed
+- **Regeneration is no longer destructive.** It re-reads raw and re-applies the keyword rules
+  while preserving notes and manual categories, so the confirmation checkbox is gone.
+- `edited/` is now a single `transactions.csv` **overlay** holding only rows the user gave a
+  note or a manual category — not a full snapshot.
+- Summary tiles are now Income / Spending / Utilities / Savings / Leftover.
+  `Spending` is discretionary only (excludes Savings and Utilities) and
+  `Leftover = Income − Spending − Utilities − Savings`, which equals the old net savings.
+- Reversal pairs are marked `Ignore` instead of being dropped: same totals, but the rows stay
+  visible and a false positive can be overridden.
+- The Details tab has no Month dropdown; the Date filter is the only time control and the
+  focus month is the latest in range.
+- Annual charts now respect the selected year (they previously plotted every month).
+- Filter text is matched literally rather than as a regex.
+
+### Removed
+- The pie charts, and the unused `cap_status_bar`.
+- `io/exporter.py` and the per-month files in `edited/` (replaced by `io/store.py` + overlay).
+- `net_savings` (superseded by `leftover`), and the destructive `rebuild_dataset`.
+
 ## [0.2.0] - 2026-07-15
 
 ### Added

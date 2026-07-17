@@ -1,63 +1,46 @@
-"""The RAW -> EDITED -> cleaned dataset pipeline.
+"""The RAW -> GENERATED -> EDITED pipeline.
 
-The single entry point the app (and any analysis) uses to get an analysis-ready
-DataFrame. Raw files are only ever read; the editable layer lives in ``edited/``.
+The single entry point the app (and any analysis) uses to get an analysis-ready DataFrame.
+Raw files are only ever read.
+
+Every load rebuilds the auto layer from raw and merges the user's overlay over it. There is
+no "read edited, else read generated" shortcut: that would make a newly dropped-in raw file
+invisible until someone remembered to press regenerate. Because the auto layer is always
+rebuilt, "regenerate" is just a cache drop — it re-runs the current keyword rules while the
+merge carries notes and manual categories across untouched.
 """
-
-from pathlib import Path
 
 import pandas as pd
 
-from budget.analysis.cleaning import remove_reversal_pairs
-from budget.config import DEFAULT_DATA_FOLDER, EDITED_SUBDIR, RAW_SUBDIR
-from budget.io.exporter import combine_transactions, export_transactions
+from budget.analysis.cleaning import mark_reversal_pairs
+from budget.config import DataPaths
 from budget.io.loader import load_transactions
+from budget.io.store import merge_overlay, read_overlay, write_dataset
 
 
-def build_dataset(
-    data_folder: str | Path = DEFAULT_DATA_FOLDER,
-    raw_subdir: str = RAW_SUBDIR,
-    edited_subdir: str = EDITED_SUBDIR,
-    keyword_map=None,
-) -> pd.DataFrame:
-    """Load raw -> write the editable layer (skip existing) -> combine -> clean.
+def build_auto(paths: DataPaths, keyword_map=None) -> pd.DataFrame:
+    """Build the auto layer: raw -> identified -> categorized -> reversal-marked.
+
+    Contains no user input, so it is safe to overwrite generated/ with it on every load.
+    Reversal marking runs here, on the full frame (it pairs by description across files) and
+    before any merge, so it can never clobber a manual category.
+    """
+    raw = load_transactions(paths.raw_folder, keyword_map)
+    return mark_reversal_pairs(raw)
+
+
+def build_dataset(paths: DataPaths = DataPaths(), keyword_map=None) -> pd.DataFrame:
+    """Load raw -> write the generated cache -> layer the user's edits over it.
 
     Steps:
-        1. load_transactions(raw)          read the read-only raw exports (categorize with
-                                           keyword_map, or the config default if None)
-        2. export_transactions(edited)     create any missing per-month editable files
-                                           (never overwrites; preserves manual edits)
-        3. combine_transactions(edited)    read the editable layer back into one frame
-        4. remove_reversal_pairs           drop in-full debit/credit reversals
+        1. build_auto           read raw, assign stable ids, categorize, mark reversals
+        2. write_dataset        refresh generated/transactions.csv (a derived cache)
+        3. read_overlay         the user's notes / manual categories, if any exist yet
+        4. merge_overlay        auto is the row universe; the overlay only overrides
 
-    Returns the cleaned, analysis-ready DataFrame. Reversal removal happens in memory,
-    so it applies regardless of what the per-month edited files contain.
+    Returns the analysis-ready DataFrame. Rows are never dropped — anything the rules judge
+    non-spending is categorized Ignore and filtered at query time by aggregations.
     """
-    root = Path(data_folder)
-    raw_folder = root / raw_subdir
-    edited_folder = root / edited_subdir
-
-    raw_df = load_transactions(raw_folder, keyword_map)
-    export_transactions(raw_df, edited_folder)
-    combined = combine_transactions(edited_folder)
-    return remove_reversal_pairs(combined)
-
-
-def rebuild_dataset(
-    data_folder: str | Path = DEFAULT_DATA_FOLDER,
-    raw_subdir: str = RAW_SUBDIR,
-    edited_subdir: str = EDITED_SUBDIR,
-    keyword_map=None,
-) -> pd.DataFrame:
-    """DESTRUCTIVE: delete the editable layer, then rebuild it fresh from raw.
-
-    Removes every CSV in edited/ and re-runs build_dataset, so the current keyword_map
-    (e.g. updated in Settings) re-categorizes everything. This overwrites manual category
-    and notes edits — only call it on an explicit, confirmed user action. Raw files are
-    never touched.
-    """
-    edited_folder = Path(data_folder) / edited_subdir
-    if edited_folder.exists():
-        for csv in edited_folder.glob("*.csv"):
-            csv.unlink()
-    return build_dataset(data_folder, raw_subdir, edited_subdir, keyword_map)
+    auto = build_auto(paths, keyword_map)
+    write_dataset(auto, paths.generated_file)
+    return merge_overlay(auto, read_overlay(paths.edited_file))
